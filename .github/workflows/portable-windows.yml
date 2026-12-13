@@ -1,0 +1,96 @@
+name: Effect Motion Windows x64 Portable & Standalone Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: effectmotion-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-portable-x64:
+    name: Build Effect Motion Windows x64 (.zip & .exe)
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (1.95+)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo registry and build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: portable-windows-x64
+
+      - name: Run targeted checks and tests for modified crates
+        shell: pwsh
+        run: |
+          cargo fmt --check; if ($LASTEXITCODE -ne 0) { Write-Warning "rustfmt formatting diff detected" }
+          cargo test --locked -p effectcraft-gpu --lib memcap
+          cargo test --locked -p effectcraft-gpu --lib registry_badges_match_the_gpu_implementation
+          cargo test --locked -p effectcraft-raster --lib
+          cargo test --locked -p effectcraft-sam2 --lib
+          cargo test --locked -p effectcraft-effects --lib
+          cargo test --locked -p effectcraft-project --lib
+          cargo test --locked -p effectcraft-engine --lib
+          cargo test --locked -p effectcraft-ui-egui --lib
+          cargo test --locked -p effectcraft --lib
+
+      - name: Build release binaries (static CRT, portable)
+        shell: pwsh
+        env:
+          EFFECTCRAFT_BUILD_CHANNEL: stable
+          EFFECTCRAFT_REQUIRE_WINRES: "1"
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C target-feature=+crt-static"
+        run: |
+          cargo build --release --locked -p effectcraft -p effectcraft-cli --target x86_64-pc-windows-msvc
+
+      - name: Package Windows x64 Portable ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $Stage = Join-Path $PWD 'dist\EffectMotion-windows-x64-portable'
+          Remove-Item -Recurse -Force $Stage -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path $Stage | Out-Null
+
+          $Bin = Join-Path $PWD 'target\x86_64-pc-windows-msvc\release'
+          Copy-Item (Join-Path $Bin 'effectcraft.exe') (Join-Path $Stage 'EffectMotion.exe')
+          Copy-Item (Join-Path $Bin 'effectcraft-cli.exe') (Join-Path $Stage 'EffectMotion-cli.exe')
+          Copy-Item 'packaging\windows\portable.txt' $Stage
+
+          # Standalone .exe copy (direct download without unzipping)
+          Copy-Item (Join-Path $Bin 'effectcraft.exe') (Join-Path $PWD 'dist\EffectMotion-windows-x64.exe')
+
+          foreach ($f in @('LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md')) {
+            if (Test-Path $f) { Copy-Item $f $Stage }
+          }
+
+          & (Join-Path $Stage 'EffectMotion-cli.exe') --version
+
+          $Zip = Join-Path $PWD 'dist\EffectMotion-windows-x64-portable.zip'
+          Remove-Item -Force $Zip -ErrorAction SilentlyContinue
+          Compress-Archive -Path $Stage -DestinationPath $Zip
+          Get-Item $Zip, (Join-Path $PWD 'dist\EffectMotion-windows-x64.exe') | Format-Table Name, Length
+
+      - name: Upload Portable ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EffectMotion-windows-x64-portable
+          path: dist/EffectMotion-windows-x64-portable.zip
+          if-no-files-found: error
+
+      - name: Upload Standalone EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EffectMotion-windows-x64-exe
+          path: dist/EffectMotion-windows-x64.exe
+          if-no-files-found: error
