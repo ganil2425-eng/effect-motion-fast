@@ -17,7 +17,7 @@ pub(crate) enum Out<'a> {
 
 /// The partial file an output is written to before it is renamed into place. Dropping it
 /// uncommitted removes it, so a failed or cancelled job leaves nothing behind.
-struct Part {
+pub(crate) struct Part {
     path: std::path::PathBuf,
     committed: bool,
 }

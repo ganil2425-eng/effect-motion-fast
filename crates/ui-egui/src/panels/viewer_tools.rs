@@ -1016,12 +1016,61 @@ fn bottom_bar_contents(app: &mut EffectcraftApp, ui: &mut egui::Ui, bar: Rect, z
     app.auto.add_response("viewer.timecode", &resp, "Current time");
     crate::panels::toggle_time_display(app, &resp);
     go_to_time_on_click(app, &resp);
+    let end_x = cache_controls(app, ui, tr.max.x + 6.0, cy, &t);
     // Right: render time.
     let ms = app.frames.last_ms.lock().map(|v| *v).unwrap_or(0.0);
-    if tr.max.x + 50.0 < bar.max.x {
+    if end_x + 48.0 < bar.max.x {
         p.text(pos2(bar.max.x - 10.0, cy), Align2::RIGHT_CENTER, format!("{ms:.0} ms"), Tokens::ui(11.0), t.text_faint);
     }
-    (tr.right() + 8.0 - bar.left()).max(bar.width())
+    (end_x + 8.0 - bar.left()).max(bar.width())
+}
+
+/// Quick performance & cache controls in the Composition viewer bar: Smart Cache (`Cache Frames
+/// When Idle`), Auto Res (`Lower Resolution When Playback Can't Keep Up`), and a 1-click Purge.
+fn cache_controls(app: &mut EffectcraftApp, ui: &mut egui::Ui, mut x: f32, cy: f32, t: &Tokens) -> f32 {
+    let ctx = ui.ctx().clone();
+    let cache_on = app.ui.cache_when_idle;
+    let sc_label = crate::i18n::tr("Smart Cache");
+    let r = Rect::from_min_size(pos2(x, cy - 10.0), vec2(74.0, 20.0));
+    let sc_tip = crate::i18n::command_label("playback.cacheWhenIdle", "Cache Frames When Idle");
+    let sc_resp = widgets::text_button(ui, r, sc_label, cache_on, t, egui::Id::unique("vw-smart-cache"));
+    crate::a11y::choice_button(&sc_resp, sc_tip, sc_label, cache_on);
+    let sc_resp = sc_resp.on_hover_text(sc_tip);
+    app.auto.add_response("viewer.smartCache", &sc_resp, "Smart Cache");
+    if sc_resp.clicked()
+        && let Err(e) = crate::menus::invoke(app, &ctx, "playback.cacheWhenIdle", json!({}))
+    {
+        app.ui.status = e;
+    }
+    x = r.max.x + 3.0;
+
+    let adaptive = app.session.prefs.previews.adaptive_playback;
+    let ar_label = crate::i18n::tr("Auto Res");
+    let r = Rect::from_min_size(pos2(x, cy - 10.0), vec2(58.0, 20.0));
+    let ar_tip = crate::i18n::tr("Lower Resolution When Playback Can't Keep Up");
+    let ar_resp = widgets::text_button(ui, r, ar_label, adaptive, t, egui::Id::unique("vw-auto-res"));
+    crate::a11y::choice_button(&ar_resp, ar_tip, ar_label, adaptive);
+    let ar_resp = ar_resp.on_hover_text(ar_tip);
+    app.auto.add_response("viewer.autoRes", &ar_resp, "Adaptive Playback Resolution");
+    if ar_resp.clicked()
+        && let Err(e) = app.set_pref("previews.adaptivePlayback", json!(!adaptive))
+    {
+        app.ui.status = e;
+    }
+    x = r.max.x + 3.0;
+
+    let r = Rect::from_min_size(pos2(x, cy - 11.0), vec2(22.0, 22.0));
+    let purge_tip = crate::i18n::tr("Purge All Memory & Disk Cache");
+    let purge_resp = widgets::icon_button(ui, r, Icon::Trash, false, t, egui::Id::unique("vw-purge")).on_hover_text(purge_tip);
+    crate::a11y::button(&purge_resp, purge_tip, true);
+    app.auto.add_response("viewer.purgeCache", &purge_resp, "Purge All Memory & Disk Cache");
+    if purge_resp.clicked() {
+        match crate::menus::invoke(app, &ctx, "edit.purge", json!({"what": "memoryAndDisk"})) {
+            Ok(_) => app.ui.status = crate::i18n::tr("All memory & disk caches purged").to_string(),
+            Err(e) => app.ui.status = e,
+        }
+    }
+    r.max.x
 }
 
 /// A plain click on the time display opens Go to Time, as it does in After Effects; Ctrl/Cmd+click

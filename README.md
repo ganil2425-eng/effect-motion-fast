@@ -1,74 +1,50 @@
-<p align="center">
-  <a href="https://getartcraft.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
-    </picture>
-  </a>
-</p>
-
+<h1 align="center">Effect Motion</h1>
 
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.effectcraft.png" width="128" height="128" alt="EffectCraft icon: an engraved unicorn on a pink tile">
-</p>
-
-<h1 align="center">EffectCraft</h1>
-
-<p align="center">
-  <b>Motion graphics and visual effects; an open-source, professional motion graphics and visual effects studio, built in pure Rust.</b>
+  <b>Motion graphics and visual effects; an open-source, GPU-accelerated studio built in pure Rust (modified &amp; tuned from EffectCraft).</b>
 </p>
 
 <p align="center">
-  A free, open-source compositor: compositions, layers,
-  keyframes, 311 effects, layer styles, expressions, 3D cameras and lights, and a render queue, native on macOS,
-  Windows and Linux, and in the browser. Young, moving fast, and already usable.
+  A free, telemetry-free compositor: compositions, layers,
+  keyframes, 311 effects, layer styles, expressions, 3D cameras and lights, built-in Ease Curves, and a render queue, packaged as portable Windows x64 binaries.
 </p>
 
 <p align="center">
-  <img alt="Status: young and moving fast" src="https://img.shields.io/badge/status-young%20and%20moving%20fast-e0368f?style=flat-square">
   <img alt="Written in Rust" src="https://img.shields.io/badge/rust-1.95%2B-b0206c?style=flat-square&logo=rust&logoColor=white">
   <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-555?style=flat-square">
-  <br>
-  <a href="https://sonarcloud.io/project/overview?id=storytold_effectcraft"><img alt="Scanned by SonarCloud" src="https://img.shields.io/badge/Scanned_by-SonarCloud-4b9fd5?style=flat-square&logo=sonarqubecloud&logoColor=white"></a>
-  <a href="https://coderabbit.ai"><img alt="Reviewed by CodeRabbit" src="https://img.shields.io/coderabbit/prs/github/storytold/effectcraft?style=flat-square&label=Reviewed%20by%20CodeRabbit&logo=coderabbit"></a>
 </p>
 
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
+## Effect Motion highlights (Windows &amp; Laptop Optimizations)
 
-<p align="center">
-  <a href="https://getartcraft.com/apps/effectcraft"><b>EffectCraft on getartcraft.com</b></a> ·
-  <a href="https://getartcraft.com/">ArtCraft</a> ·
-  <a href="https://getartcraft.com/apps">All Crafting Apps</a>
-</p>
+Built on upstream [EffectCraft](https://github.com/storytold/effectcraft) v0.26.0, **Effect Motion** focuses on stability, hybrid-laptop GPU usage, and smoother keyframe workflows while preserving full FilmCraft compatibility:
 
-## Project status and recent highlights
+- **Discrete GPU Priority (Hybrid Laptops):** Both the GPU compositor and built-in SAM 2 segmentation prefer `DiscreteGpu` (`Vulkan` / `Dx12` / `Metal`) with compute support over integrated graphics.
+- **4 GB VRAM &amp; 16 GB RAM Safety:** Fixed a GPU `MemCap` waiting-lock bug, calibrated 4 GiB discrete GPU limits (`1 GiB` upload cache / `2.5 GiB` cap leaving OS/UI headroom), enabled `MemoryHints::MemoryUsage` on both the compositor and SAM 2 GPU devices, paused background idle caching while minimized/occluded with gentler repaint pacing, set `ram_reserved_gb = 8` with automatic low-memory cache reduction, and capped background worker threads to reduce thermal throttling.
+- **Dual Keyframe Graphs + Full Custom `Ease Curves`:** Alongside the timeline Graph Editor, **`Window ▸ Ease Curves`** opens a built-in cubic-Bezier curve builder with draggable handles (`Shift` 0.05 grid snap, `Alt` symmetric mirror, double-click reset), **Read from Selection (`<-`)**, editable `X1/Y1/X2/Y2` + **CSV** (`cubic-bezier(...)`) copy/paste, **`Keys` / `Expr`** apply modes (`bezier(...)` expressions or `In`/`Both`/`Out` handles), `Flip`/`Reset`/`Live`, **Library vs `★ Saved`** favorite tabs, and 25 built-in + custom named presets.
+- **After Effects–Style Panel Docking &amp; Balanced Workspaces:** Improved `Window ▸ Workspace ▸ Standard` (and right-column `Preview`/`Info`/`Audio` proportions across `Effects`, `Motion Tracking`, `Animation`, `Color`, `Text`) plus smart anchor routing so opened panels dock into their natural AE areas instead of piling into one tab group.
+- **Daily Creator Workflow Tools &amp; Presets:** Added **Audio Beat-Sync Auto Markers** (`Animation ▸ Keyframe Assistant ▸ Generate Beat Markers from Audio` / `keys.beatMarkers`), 8 GPU-accelerated creator transitions (Smooth Zoom Punch In/Drop Out, Whip Pan Left/Right/Up, Blur Dissolve In/Out, Spin Snap In) + 5 behavior presets (Handheld Camera, Beat Pulse Scale, Impact Shake, Cinematic Push In, Glitch Cut Opacity), plus one-click **`Smart Cache`**, **`Auto Res`**, and **`Purge`** controls directly in the Composition viewer bar (with playback-first background yield).
+- **311 Built-in Effects (283 GPU-accelerated, 311 in 32-bit float HDR):** Added GPU WGSL + NaN-safe CPU implementations for **Chromatic Prism**, **Analog Scan**, and **Film Halation**.
+- **Portable Windows x64 Builds &amp; Zero Telemetry:** GitHub Actions produces both `EffectMotion-windows-x64-portable.zip` (runs without installation) and standalone `EffectMotion-windows-x64.exe`, with no telemetry or background updaters.
 
-EffectCraft is in **alpha**. The native and browser builds support composition, animation and
+## Project status and recent base highlights
+
+Effect Motion's underlying EffectCraft engine is in **alpha**. The builds support composition, animation and
 export workflows. Compatibility and rendering fidelity are still being refined. See
 [Where it stands](#where-it-stands) for the current limits.
 
-[EffectCraft v0.26.0](https://github.com/storytold/effectcraft/releases/tag/v0.26.0) brings:
+Upstream v0.26.0 base also includes:
 
 - Smoother playback of long-GOP footage by reusing the video decoder between frames.
 - More reliable shutdown and export cleanup when previews are rendering.
 - Better preservation of property links and frozen Object Mattes when projects are duplicated
   or imported.
 
-See [Releases](https://github.com/storytold/effectcraft/releases) for downloads and full release
-notes, and the [roadmap](ROADMAP.md) for work in development.
-
 <p align="center">
-  <img src="docs/images/effectcraft-hero.png" alt="EffectCraft's main window: the animated demo composition in the Composition panel, the Project panel, a Timeline with text, shape and solid layers, and the Properties panel showing the selected text layer's transform, font and paragraph settings" width="100%">
+  <img src="docs/images/effectcraft-hero.png" alt="Effect Motion main window showing Composition, Project, Timeline and Properties panels" width="100%">
 </p>
 
-> [!NOTE]
-> **ArtCraft is a community of artists from all walks of life.** Digital, generative, music,
-> games &mdash; if you make things, you're one of us. **[Come say hi on Discord](https://discord.gg/artcraft).**
-
 <p align="center">
-  <a href="#what-effectcraft-is">What it is</a> ·
+  <a href="#what-effect-motion-is">What it is</a> ·
   <a href="#animate">Animate</a> ·
   <a href="#effects">Effects</a> ·
   <a href="#3d">3D</a> ·
@@ -78,13 +54,13 @@ notes, and the [roadmap](ROADMAP.md) for work in development.
   <a href="#where-it-stands">Status</a> ·
   <a href="#how-its-made">How it's made</a> ·
   <a href="#downloads">Downloads</a> ·
-  <a href="#the-crafting-apps">The Crafting Apps</a> ·
+  <a href="#the-crafting-apps">Upstream Family</a> ·
   <a href="#license-and-credits">License</a>
 </p>
 
-## What EffectCraft is
+## What Effect Motion is
 
-EffectCraft is for animated titles, motion graphics and compositing work: the kind of thing
+Effect Motion is for animated titles, motion graphics and compositing work: the kind of thing
 motion designers and VFX artists need. You build a composition out of layers (solids, shapes,
 text, footage, other compositions), animate their properties with keyframes, stack effects on
 them and render the result.
@@ -117,7 +93,8 @@ or into the Timeline, between layers and at the time you point to.
   adjustment layers, cameras and lights; parenting, track mattes, all 38 blend modes, motion blur.
 - **Keyframes that behave the same:** linear, Bezier, hold, auto and continuous Bezier, roving
   keys, Easy Ease (F9), Keyframe Velocity and Interpolation dialogs, copy and paste at the current
-  time, and a **Graph Editor** with value and speed graphs and draggable handles.
+  time, a **Graph Editor** with value and speed graphs and draggable handles, plus the dockable
+  **`Window ▸ Ease Curves`** visual Bezier preset panel.
 - **Time:** time remapping, time stretch, time-reverse, freeze frame, work area, markers, exact
   frame-accurate timing at every frame rate including 29.97 drop-frame.
 - **Shapes and masks:** shape layers with trim paths, repeaters, round corners, offset, zig zag,
@@ -146,7 +123,7 @@ defaults: blur and sharpen, channel, color correction (Curves, Levels, Hue/Satur
 color-grading panel…), distort (Warp, Bulge, Turbulent Displace, Perspective Pin…), generate (Fractal Noise,
 Gradient Ramp, Stroke, Write-on, Audio Spectrum…), keying, matte, noise and grain, perspective,
 **simulation** (Particle Emitter 3D, Rainfall, Shatter, Card Dance, Caustics, Wave World…),
-stylize (Glow, Glass Relief…), **time** (Echo, Posterize Time, Timewarp, Time Displacement…),
+stylize (Glow, Glass Relief, Chromatic Prism, Analog Scan, Film Halation…), **time** (Echo, Posterize Time, Timewarp, Time Displacement…),
 **audio** (Reverb, Parametric EQ, Delay, Stereo Mixer…), text, transitions, utility and expression
 controls. All nine **Layer Styles** (Drop Shadow, Inner/Outer Glow, Bevel and Emboss, Satin,
 overlays, Stroke) with Global Light. Preview plays audio in sync, with meters and waveforms.
@@ -246,10 +223,11 @@ tests, layering, asset attribution and the WebAssembly build). See [CONTRIBUTING
 
 ## Where it stands
 
-EffectCraft is young: its first commit was on 1 October 2026. A comprehensive feature set
+Effect Motion builds on EffectCraft, which started on 1 October 2026. A comprehensive feature set
 exists, including 311 effects, but breadth is not the same as full maturity across every edge
-case. Today it's a good place to try things and to tell us what breaks. It isn't yet recommended
-for production client work. In particular:
+case. Today it works well for personal motion graphics and experimentation, while full After Effects
+replacement parity (~45% estimated readiness in [`docs/target-app-parity.md`](docs/target-app-parity.md))
+still needs `.aep` project import, third-party `.aex` / hardware encode paths, and broader Windows testing:
 
 - **Native project format.** Projects are saved as `.ecproj`, readable versioned JSON. Proprietary
   project formats and After Effects SDK plug-ins are not supported.
@@ -398,22 +376,11 @@ And [**ArtCraft**](https://getartcraft.com/) itself, our AI image and video stud
 
 ## License and credits
 
-EffectCraft is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
-Copyright (c) 2026 ArtCraft Team and the EffectCraft contributors. Required notices are in [NOTICE](NOTICE).
+Effect Motion (modified fork of [EffectCraft](https://github.com/storytold/effectcraft)) is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+Copyright (c) 2026 ArtCraft Team, EffectCraft contributors, and Effect Motion contributors. Required notices are in [NOTICE](NOTICE).
 
 Bundled fonts, icons, images and other assets keep their own open licenses; each one is listed
 with its author, source and license in [ATTRIBUTION.md](ATTRIBUTION.md).
 
 The ArtCraft name, wordmark and logos in [`docs/brand/`](docs/brand/) are trademarks of the
-ArtCraft Team and are not covered by this license. They may be used only unmodified, and only as
-part of this repository and EffectCraft, under [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt).
-Forks and modified versions must remove them.
-
-<p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub>Made by the <a href="https://getartcraft.com/">ArtCraft</a> team and community.</sub>
-</p>
-
-## Star history
-
-[![Star History Chart](https://api.star-history.com/svg?repos=storytold/effectcraft&type=Date&legend=top-left)](https://www.star-history.com/?repos=storytold%2Feffectcraft&type=date&legend=top-left)
+ArtCraft Team under [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt) and remain untouched in `docs/brand/` solely as upstream repository records; this modified README avoids using ArtCraft brand marks as Effect Motion branding.

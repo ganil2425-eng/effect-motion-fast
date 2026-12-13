@@ -606,7 +606,10 @@ impl EffectcraftApp {
         if active || self.last_activity.1 != self.session.revision {
             self.last_activity = (now, self.session.revision);
         }
-        if !self.ui.cache_when_idle || self.frames.urgent_pending() {
+        if !self.ui.cache_when_idle
+            || self.frames.urgent_pending()
+            || ctx.input(|i| i.viewport().minimized == Some(true) || i.viewport().occluded == Some(true))
+        {
             return;
         }
         let quiet = now - self.last_activity.0;
@@ -646,7 +649,8 @@ impl EffectcraftApp {
             queued += 1;
         }
         if pending {
-            ctx.request_repaint_after(std::time::Duration::from_millis(200));
+            let delay_ms = if queued >= slots { 750 } else { 200 };
+            ctx.request_repaint_after(std::time::Duration::from_millis(delay_ms));
         }
     }
 

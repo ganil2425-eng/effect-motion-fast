@@ -86,20 +86,7 @@ impl EffectcraftApp {
     /// so on.
     pub fn raise_panel(&mut self, p: PanelKind) {
         if !self.ui.dock.is_open(p) {
-            let docked = |q: &PanelKind| self.ui.dock.is_docked(*q);
-            let near = match p {
-                PanelKind::Composition => self
-                    .ui
-                    .dock
-                    .panels()
-                    .into_iter()
-                    .find(|q| matches!(q, PanelKind::Layer | PanelKind::Viewer(_) | PanelKind::Flowchart | PanelKind::Footage) && docked(q)),
-                PanelKind::Layer | PanelKind::Flowchart | PanelKind::Viewer(_) => Some(PanelKind::Composition),
-                PanelKind::RenderQueue => Some(PanelKind::Timeline),
-                PanelKind::EffectControls | PanelKind::History => Some(PanelKind::Project),
-                _ => Some(PanelKind::EffectsPresets),
-            }
-            .filter(|q| self.ui.dock.is_open(*q));
+            let near = dock_anchor_in(&self.ui.dock, p);
             let mut workspace = self.ui.dock.clone();
             let known = workspace.hidden().iter().any(|(q, _)| *q == p);
             let opened = if p == PanelKind::Composition && near.is_none() && !known && self.ui.dock.is_docked(PanelKind::Timeline) {
@@ -134,6 +121,27 @@ impl EffectcraftApp {
     }
 }
 
+/// Pick the natural After Effects tab group to dock a closed panel into, with fallbacks when
+/// that group is itself closed.
+fn dock_anchor_in(dock: &crate::dock::Workspace, p: PanelKind) -> Option<PanelKind> {
+    use PanelKind::*;
+    use crate::dock::WorkspaceExt;
+    if p == Composition {
+        return dock
+            .panels()
+            .into_iter()
+            .find(|q| matches!(q, Layer | Viewer(_) | Flowchart | Footage) && dock.is_docked(*q));
+    }
+    let candidates: &[PanelKind] = match p {
+        Layer | Flowchart | Footage | Viewer(_) => &[Composition, Project, Timeline],
+        EffectControls | History | MediaBrowser | Metadata | Markers => &[Project, EffectControls, Timeline],
+        Preview | Info | Audio => &[Preview, Info, Audio, EffectsPresets, Properties],
+        RenderQueue | Progress => &[Timeline, RenderQueue],
+        _ => &[EffectsPresets, Properties, Tracker, Preview, Timeline],
+    };
+    candidates.iter().copied().find(|q| dock.is_open(*q))
+}
+
 /// Maximize a first window that doesn't fit the screen, which fits it to the space beside the
 /// taskbar or dock. The 1680 × 1020 window on a smaller screen is only shrunk to the monitor's
 /// size, so with its title bar it ran under the taskbar and cut menus off at the bottom of the
@@ -155,7 +163,8 @@ fn overflows_screen(size: egui::Vec2, monitor: egui::Vec2) -> bool {
 
 #[cfg(test)]
 mod fit_window_tests {
-    use super::overflows_screen;
+    use super::{dock_anchor_in, overflows_screen};
+    use crate::dock::{self, PanelKind::*, Workspace};
     use egui::vec2;
 
     #[test]
@@ -164,5 +173,16 @@ mod fit_window_tests {
         assert!(overflows_screen(vec2(1366.0, 799.0), vec2(1366.0, 768.0)));
         assert!(overflows_screen(vec2(1680.0, 1051.0), vec2(1920.0, 1080.0)));
         assert!(!overflows_screen(vec2(1680.0, 1051.0), vec2(2560.0, 1440.0)));
+    }
+
+    #[test]
+    fn dock_anchor_routes_panels_to_natural_after_effects_groups() {
+        let def = Workspace::new(dock::workspace("Default"));
+        assert_eq!(dock_anchor_in(&def, Info), Some(Preview));
+        assert_eq!(dock_anchor_in(&def, Footage), Some(Composition));
+        assert_eq!(dock_anchor_in(&def, MediaBrowser), Some(Project));
+        assert_eq!(dock_anchor_in(&def, Progress), Some(Timeline));
+        assert_eq!(dock_anchor_in(&def, Tracker), Some(EffectsPresets));
+        assert_eq!(dock_anchor_in(&def, EaseCurves), Some(EffectsPresets));
     }
 }

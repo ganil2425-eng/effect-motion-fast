@@ -713,6 +713,15 @@ fn convert_audio_to_keyframes_makes_the_amplitude_null() {
 }
 
 #[test]
+fn beat_markers_handles_silent_comp_cleanly() {
+    let mut s = session();
+    let r = s.execute("keys.beatMarkers", json!({})).unwrap();
+    assert_eq!(r["markers"], json!(0));
+    assert_eq!(r["silent"], json!(true));
+    assert!(s.active_comp().unwrap().markers.is_empty());
+}
+
+#[test]
 fn keyframe_labels_and_label_groups() {
     let mut s = session();
     let a = solid(&mut s, "#ff0000");

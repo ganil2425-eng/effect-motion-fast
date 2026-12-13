@@ -3,13 +3,13 @@
 
 use effectcraft_color::Label;
 use effectcraft_keyframe::{Keyframe, Value as KV};
-use effectcraft_project::LayerId;
 use effectcraft_project::build::Ids;
+use effectcraft_project::{LayerId, Marker};
 use effectcraft_time::Tick;
 use serde_json::{Value, json};
 
 use super::app_more::grouped;
-use super::{CommandSpec, bad, comp_id, has_comp, layer_mut, str_p};
+use super::{CommandSpec, bad, b_p, comp_id, has_comp, layer_mut, f_p, str_p};
 use crate::{EngineError, KeyRef, Result, Session, cmd};
 
 // ---------------------------------------------------------------- keyframe labels
@@ -237,9 +237,114 @@ fn rpf_camera_import(s: &mut Session, p: &Value) -> Result<Value> {
     })
 }
 
+/// Peak detector for beat markers: returns frame timestamps where local RMS energy jumps above
+/// the local moving average by `sensitivity`, spaced by at least `min_gap`.
+fn detect_beat_times(rows: &[(Tick, f64)], sensitivity: f64, min_gap: Tick, max_beats: usize) -> Vec<Tick> {
+    if rows.is_empty() || max_beats == 0 {
+        return Vec::new();
+    }
+    let peak = rows.iter().map(|(_, e)| *e).fold(0.0f64, f64::max);
+    let noise_floor = (peak * 0.12).max(0.4);
+    if peak < noise_floor {
+        return Vec::new();
+    }
+    let mut beats: Vec<Tick> = Vec::new();
+    let half_win = 6usize;
+    for (i, &(t, energy)) in rows.iter().enumerate() {
+        if energy < noise_floor {
+            continue;
+        }
+        let prev = i.checked_sub(1).map_or(0.0, |k| rows[k].1);
+        let next = rows.get(i + 1).map_or(0.0, |r| r.1);
+        if energy < prev || energy < next {
+            continue;
+        }
+        let lo = i.saturating_sub(half_win);
+        let hi = (i + half_win + 1).min(rows.len());
+        let mean = rows[lo..hi].iter().map(|(_, e)| *e).sum::<f64>() / (hi - lo).max(1) as f64;
+        if energy < mean * sensitivity {
+            continue;
+        }
+        if beats.last().is_some_and(|&last| t - last < min_gap) {
+            continue;
+        }
+        beats.push(t);
+        if beats.len() >= max_beats {
+            break;
+        }
+    }
+    beats
+}
+
+/// Animation ▸ Keyframe Assistant ▸ Generate Beat Markers from Audio: detect rhythmic energy
+/// peaks across the work area and add numbered Composition markers aligned to the beats.
+fn beat_markers(s: &mut Session, p: &Value) -> Result<Value> {
+    let cid = comp_id(s, p)?;
+    if !effectcraft_render::audio::comp_has_audio(&s.project, cid) {
+        return Ok(json!({"markers": 0, "peak": 0.0, "silent": true}));
+    }
+    let comp = s.project.comp(cid).ok_or(EngineError::NoComp)?.clone();
+    let sensitivity = f_p(p, "sensitivity").unwrap_or(1.38).clamp(1.05, 4.0);
+    let min_gap_s = f_p(p, "minGap").unwrap_or(0.22).clamp(0.05, 5.0);
+    let replace_existing = b_p(p, "replaceExisting").unwrap_or(false);
+    let prefix = str_p(p, "comment").unwrap_or("Beat").trim();
+    let prefix = if prefix.is_empty() { "Beat" } else { prefix };
+
+    let fr = comp.frame_rate;
+    let (a, b) = comp.work_area;
+    let f0 = fr.frame_at(fr.snap_nearest(a));
+    let f1 = fr.frame_at(fr.snap_nearest(b)).max(f0 + 1);
+    const RATE: u32 = 48_000;
+    const MAX_BEAT_FRAMES: i64 = 18_000;
+    let total = (f1 - f0).max(1);
+    let step = ((total + MAX_BEAT_FRAMES - 1) / MAX_BEAT_FRAMES).max(1);
+    let per = ((RATE as f64 / fr.as_f64().max(1.0)).round() as usize).clamp(1, RATE as usize);
+    let mut rows = Vec::with_capacity(((total + step - 1) / step).min(MAX_BEAT_FRAMES) as usize);
+    let mut f = f0;
+    while f < f1 {
+        let t = fr.tick_of(f);
+        let buf = effectcraft_render::audio::mix_comp(&s.project, s.footage.as_ref(), s.expr.as_deref(), cid, t, per, RATE);
+        let (_, _, both) = amplitudes(&buf);
+        rows.push((t, both));
+        f += step;
+    }
+    let peak = rows.iter().map(|(_, e)| *e).fold(0.0, f64::max);
+    let min_gap = Tick::from_seconds_f64(min_gap_s);
+    let beats = detect_beat_times(&rows, sensitivity, min_gap, 512);
+    if beats.is_empty() && !replace_existing {
+        return Ok(json!({"markers": 0, "peak": peak, "silent": peak < 0.4}));
+    }
+    let prefix_owned = prefix.to_string();
+    let added = s.edit("Generate Beat Markers from Audio", None, |proj, _| {
+        let c = proj.comp_mut(cid).ok_or(EngineError::NoComp)?;
+        if replace_existing {
+            c.markers.retain(|m| !m.comment.starts_with(&prefix_owned));
+        }
+        let mut count = 0usize;
+        for (i, t) in beats.iter().enumerate() {
+            if !c.markers.iter().any(|m| m.time == *t) {
+                c.markers.push(Marker { time: *t, comment: format!("{prefix_owned} {}", i + 1), ..Default::default() });
+                count += 1;
+            }
+        }
+        c.markers.sort_by_key(|m| m.time);
+        Ok(count)
+    })?;
+    Ok(json!({"markers": added, "peak": peak, "silent": beats.is_empty()}))
+}
+
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         cmd!("keys.audioToKeyframes", "Convert Audio to Keyframes", ["Animation", "Keyframe Assistant"], None, "{comp?}", has_comp, audio_to_keys),
+        cmd!(
+            "keys.beatMarkers",
+            "Generate Beat Markers from Audio",
+            ["Animation", "Keyframe Assistant"],
+            None,
+            "{comp?, sensitivity?, minGap?, replaceExisting?, comment?}",
+            has_comp,
+            beat_markers
+        ),
         cmd!(
             "keys.rpfCameraImport",
             "RPF Camera Import",
@@ -250,4 +355,23 @@ pub fn specs() -> Vec<CommandSpec> {
             rpf_camera_import
         ),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn beat_detector_finds_rhythmic_pulses_and_skips_silence() {
+        let fr = |f: i64| Tick::from_seconds_f64(f as f64 / 30.0);
+        let silence: Vec<(Tick, f64)> = (0..60).map(|f| (fr(f), 0.05)).collect();
+        assert!(detect_beat_times(&silence, 1.38, Tick::from_seconds_f64(0.22), 64).is_empty());
+
+        let mut song: Vec<(Tick, f64)> = (0..90).map(|f| (fr(f), 1.0)).collect();
+        for pulse in [10usize, 11, 25, 45, 70] {
+            song[pulse].1 = 18.0;
+        }
+        let beats = detect_beat_times(&song, 1.38, Tick::from_seconds_f64(0.22), 64);
+        assert_eq!(beats, vec![fr(10), fr(25), fr(45), fr(70)]);
+    }
 }

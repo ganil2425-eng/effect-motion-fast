@@ -1075,6 +1075,7 @@ Animation
     Easy Ease In | keys.easyEaseIn
     Easy Ease Out | keys.easyEaseOut
     Exponential Scale | keys.exponentialScale
+    Generate Beat Markers from Audio | keys.beatMarkers
     Null Controllers for Path Points | layer.create {"op":"nullsPathPoints"}
     Null Controllers for Positional Points | layer.create {"op":"nullsPositional"}
     Null Tracing Along Path | layer.create {"op":"nullTracing"}

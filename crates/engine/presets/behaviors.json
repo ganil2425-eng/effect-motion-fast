@@ -243,6 +243,61 @@
           "transform/opacity": "value*(0.67+0.33*Math.sin(time*2.5))"
         }
       }
+    },
+    {
+      "id": "handheldDrift",
+      "name": "Handheld Camera",
+      "category": "Behaviors",
+      "description": "Organic multi-frequency handheld drift and subtle micro-motion.",
+      "layer": {
+        "expr": {
+          "transform/position": "var w = wiggle(1.8, 10); [w[0] + Math.sin(time*0.7)*6, w[1] + Math.cos(time*0.9)*4]"
+        }
+      }
+    },
+    {
+      "id": "beatPulseScale",
+      "name": "Beat Pulse Scale",
+      "category": "Behaviors",
+      "description": "Crisp rhythmic scale punch that snaps on every 120 BPM beat.",
+      "layer": {
+        "expr": {
+          "transform/scale": "var k = 1 + 0.12 * Math.pow(Math.max(0, 1 - ((time * 2) % 1) * 3.5), 2); [value[0]*k, value[1]*k]"
+        }
+      }
+    },
+    {
+      "id": "impactShake",
+      "name": "Impact Shake",
+      "category": "Behaviors",
+      "description": "Decaying high-energy camera shake over the first half second.",
+      "layer": {
+        "expr": {
+          "transform/position": "var d = Math.max(0, 1 - time * 2); var w = wiggle(26, 32 * d); [w[0], w[1]]"
+        }
+      }
+    },
+    {
+      "id": "cinematicPushIn",
+      "name": "Cinematic Push In",
+      "category": "Behaviors",
+      "description": "Slow, steady documentary scale push-in across the layer duration.",
+      "layer": {
+        "expr": {
+          "transform/scale": "var k = 1 + time * 0.03; [value[0]*k, value[1]*k]"
+        }
+      }
+    },
+    {
+      "id": "glitchCutOpacity",
+      "name": "Glitch Cut Opacity",
+      "category": "Behaviors",
+      "description": "Periodic short digital blink burst at the start of each second.",
+      "layer": {
+        "expr": {
+          "transform/opacity": "(time % 1.0 < 0.12 && Math.floor(time * 24) % 2 === 0) ? 0 : value"
+        }
+      }
     }
   ]
 }

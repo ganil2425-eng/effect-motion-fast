@@ -575,6 +575,25 @@ fn fit_on_open(app: &mut EffectcraftApp, ctx: &egui::Context, cs: &[Curve], tm: 
     }
 }
 
+/// Paint grid lines and empty hint for `show`.
+fn paint_value_grid(pc: &egui::Painter, plot: Rect, range: (f64, f64), empty: bool, pal: &GraphPalette, text_col: Color32) {
+    let (lo, hi) = range;
+    let step = nice_step((hi - lo) / 6.0);
+    let ymap = |v: f64| plot.max.y - ((v - lo) / (hi - lo)) as f32 * plot.height();
+    let mut gv = (lo / step).ceil() * step;
+    while gv <= hi {
+        let y = ymap(gv);
+        let zero = gv.abs() <= step * 0.05;
+        let grid_col = if zero { pal.grid.lerp_to_gamma(text_col, 0.14) } else { pal.grid };
+        pc.line_segment([pos2(plot.min.x, y), pos2(plot.max.x, y)], Stroke::new(1.0, grid_col));
+        pc.text(pos2(plot.min.x + 4.0, y - 1.0), Align2::LEFT_BOTTOM, fmt(gv, step), Tokens::ui(10.0), pal.label);
+        gv += step;
+    }
+    if empty {
+        pc.text(plot.center(), Align2::CENTER_CENTER, crate::i18n::tr("Select animated properties to show them in the Graph Editor"), Tokens::ui(12.0), pal.label);
+    }
+}
+
 /// Draw the Graph Editor into `area` (the right side of the Timeline) and queue edits.
 pub(crate) fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, view: GraphView, area: Rect, actions: &mut Actions) {
     let GraphView { comp, ectx, tm } = view;
@@ -609,28 +628,8 @@ pub(crate) fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painte
     let ymap = |v: f64| plot.max.y - ((v - lo) / (hi - lo)) as f32 * plot.height();
     let vmap = |y: f32| lo + (plot.max.y - y) as f64 / plot.height() as f64 * (hi - lo);
 
-    // Grid + value labels.
     let pc = p.with_clip_rect(plot);
-    let step = nice_step((hi - lo) / 6.0);
-    let mut gv = (lo / step).ceil() * step;
-    while gv <= hi {
-        let y = ymap(gv);
-        let zero = gv.abs() <= step * 0.05;
-        let grid_col = if zero { pal.grid.lerp_to_gamma(t.text, 0.14) } else { pal.grid };
-        pc.line_segment([pos2(plot.min.x, y), pos2(plot.max.x, y)], Stroke::new(1.0, grid_col));
-        pc.text(pos2(plot.min.x + 4.0, y - 1.0), Align2::LEFT_BOTTOM, fmt(gv, step), Tokens::ui(10.0), pal.label);
-        gv += step;
-    }
-    if cs.is_empty() {
-        p.text(
-            plot.center(),
-            Align2::CENTER_CENTER,
-            crate::i18n::tr("Select animated properties to show them in the Graph Editor"),
-            Tokens::ui(12.0),
-            pal.label,
-        );
-    }
-
+    paint_value_grid(&pc, plot, (lo, hi), cs.is_empty(), &pal, t.text);
     if app.ui.timeline.graph_reference && !cs.is_empty() {
         reference_graph(app, view, plot, speed, &pc, &pal);
     }

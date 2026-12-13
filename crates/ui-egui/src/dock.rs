@@ -256,7 +256,7 @@ pub fn workspace(name: &str) -> Layout {
 fn workspace_root(name: &str) -> Node<PanelKind> {
     use PanelKind::*;
     use SplitSize::*;
-    let right = |p: &[PanelKind], q: &[PanelKind]| vsplit(Ratio(0.45), tabs(p, 0), tabs(q, 0));
+    let right = |p: &[PanelKind], q: &[PanelKind]| vsplit(FixedFirst(132.0), tabs(p, 0), tabs(q, 0));
     match name {
         "Animation" => vsplit(
             Ratio(0.55),
@@ -294,7 +294,7 @@ fn workspace_root(name: &str) -> Node<PanelKind> {
             hsplit(
                 FixedFirst(300.0),
                 tabs(&[Project, EffectControls], 0),
-                hsplit(FixedSecond(300.0), tabs(&[Layer, Composition], 0), right(&[Paint, Info], &[Brushes, Preview])),
+                hsplit(FixedSecond(300.0), tabs(&[Layer, Composition], 0), vsplit(Ratio(0.45), tabs(&[Paint, Info], 0), tabs(&[Brushes, Preview], 0))),
             ),
             tabs(&[Timeline], 0),
         ),
@@ -303,7 +303,7 @@ fn workspace_root(name: &str) -> Node<PanelKind> {
             hsplit(
                 FixedFirst(300.0),
                 tabs(&[Project, EffectControls], 0),
-                hsplit(FixedSecond(300.0), tabs(&[Composition], 0), right(&[Character, Paragraph], &[Align, Preview, EffectsPresets])),
+                hsplit(FixedSecond(300.0), tabs(&[Composition], 0), right(&[Preview], &[Character, Paragraph, Align, EffectsPresets])),
             ),
             tabs(&[Timeline], 0),
         ),
@@ -327,7 +327,11 @@ fn workspace_root(name: &str) -> Node<PanelKind> {
                 hsplit(
                     FixedFirst(280.0),
                     tabs(&[Project, EffectControls], 0),
-                    hsplit(FixedSecond(260.0), tabs(&[Composition, Layer], 0), right(&[Character, Paragraph], &[Align, Preview])),
+                    hsplit(
+                        FixedSecond(260.0),
+                        tabs(&[Composition, Layer], 0),
+                        vsplit(Ratio(0.45), tabs(&[Character, Paragraph], 0), tabs(&[Align, Preview], 0)),
+                    ),
                 ),
                 tabs(&[Timeline], 0),
             ),
@@ -390,7 +394,11 @@ fn workspace_root(name: &str) -> Node<PanelKind> {
             hsplit(
                 FixedFirst(300.0),
                 tabs(&[Project, EffectControls], 0),
-                hsplit(FixedSecond(290.0), tabs(&[Composition, Layer], 0), right(&[Info, Audio], &[Preview, EffectsPresets])),
+                hsplit(
+                    FixedSecond(310.0),
+                    tabs(&[Composition, Layer], 0),
+                    right(&[Preview, Info, Audio], &[EffectsPresets, Properties, Tracker, EaseCurves, Align]),
+                ),
             ),
             tabs(&[Timeline, RenderQueue], 0),
         ),
@@ -573,6 +581,16 @@ mod tests {
         apply(&mut w, Action::move_beside(Project, Properties, DockPlacement::tab(None)));
         assert_eq!(w.group_of(Project), vec![Properties, Align, Audio, EffectsPresets, Project]);
         assert_eq!(w.group_of(Preview), vec![Preview]);
+    }
+
+    #[test]
+    fn standard_workspace_fits_compact_preview_over_effects_and_tools() {
+        let std_ws = Workspace::new(workspace("Standard"));
+        assert!(std_ws.is_visible(Preview));
+        assert!(std_ws.is_visible(EffectsPresets));
+        assert!(std_ws.is_open(Tracker));
+        assert!(std_ws.is_open(EaseCurves));
+        assert_ne!(std_ws.group_of(Preview), std_ws.group_of(EffectsPresets));
     }
 
     #[test]

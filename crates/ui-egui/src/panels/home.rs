@@ -160,6 +160,9 @@ pub fn decode_thumb(text: &str) -> Option<egui::ColorImage> {
 /// Store the viewer's frame as the open project's thumbnail after it is opened or saved (once per
 /// saved revision, when the viewer shows that revision).
 pub fn capture_thumbnail(app: &mut EffectcraftApp) {
+    if app.playback.playing {
+        return;
+    }
     let s = &app.session;
     let (Some(path), Some(_)) = (s.path.clone(), s.config.as_ref()) else { return };
     if s.is_dirty() {

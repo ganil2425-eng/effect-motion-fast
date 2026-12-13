@@ -499,6 +499,33 @@ pub struct TimelineState {
     /// User-saved custom easing curve presets `(label, [x1, y1, x2, y2])`.
     #[serde(default)]
     pub graph_curve_custom: Vec<(String, [f64; 4])>,
+    /// Apply easing curve updates live while dragging handles or editing Bezier coordinates.
+    #[serde(default)]
+    pub graph_curve_live: bool,
+    /// Draft label in the Ease Curves panel for saving/updating a custom preset.
+    #[serde(default)]
+    pub graph_curve_name: String,
+    /// Target mode (`keys` or `expr`) in the Ease Curves panel.
+    #[serde(default = "default_curve_target")]
+    pub graph_curve_target: String,
+    /// Active preset browser tab (`library` or `saved`) in the Ease Curves panel.
+    #[serde(default = "default_curve_tab")]
+    pub graph_curve_tab: String,
+    /// Canonical CSV keys (`x1, y1, x2, y2`) starred as favorites by the user.
+    #[serde(default)]
+    pub graph_curve_favorites: Vec<String>,
+    /// Snap dragged Ease Curves handles to 0.05 grid increments.
+    #[serde(default)]
+    pub graph_curve_snap: bool,
+    /// Mirror opposite Ease Curves handle symmetrically while dragging.
+    #[serde(default)]
+    pub graph_curve_mirror: bool,
+    /// Show inline CSV (`cubic-bezier`) edit/paste box in Ease Curves instead of 4 boxes.
+    #[serde(default)]
+    pub graph_curve_csv_open: bool,
+    /// Draft text in the Ease Curves CSV paste/edit input.
+    #[serde(default)]
+    pub graph_curve_csv: String,
     /// Properties whose inline expression editor is collapsed.
     #[serde(default)]
     pub expr_closed: BTreeSet<u64>,
@@ -584,6 +611,15 @@ impl Default for TimelineState {
             graph_curve_points: default_curve_points(),
             graph_curve_mode: default_curve_mode(),
             graph_curve_custom: vec![],
+            graph_curve_live: false,
+            graph_curve_name: String::new(),
+            graph_curve_target: default_curve_target(),
+            graph_curve_tab: default_curve_tab(),
+            graph_curve_favorites: vec![],
+            graph_curve_snap: false,
+            graph_curve_mirror: false,
+            graph_curve_csv_open: false,
+            graph_curve_csv: String::new(),
             expr_closed: BTreeSet::new(),
             expr_lines: BTreeMap::new(),
             unlinked: BTreeSet::new(),
@@ -603,6 +639,14 @@ fn default_curve_points() -> [f64; 4] {
 
 fn default_curve_mode() -> String {
     "both".into()
+}
+
+fn default_curve_target() -> String {
+    "keys".into()
+}
+
+fn default_curve_tab() -> String {
+    "library".into()
 }
 
 fn default_project_sort() -> String {
