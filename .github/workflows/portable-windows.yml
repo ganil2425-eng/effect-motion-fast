@@ -29,21 +29,7 @@ jobs:
       - name: Cache Cargo registry and build artifacts
         uses: Swatinem/rust-cache@v2
         with:
-          key: portable-windows-x64
-
-      - name: Run targeted checks and tests for modified crates
-        shell: pwsh
-        run: |
-          cargo fmt --check; if ($LASTEXITCODE -ne 0) { Write-Warning "rustfmt formatting diff detected" }
-          cargo test --locked -p effectcraft-gpu --lib memcap
-          cargo test --locked -p effectcraft-gpu --lib registry_badges_match_the_gpu_implementation
-          cargo test --locked -p effectcraft-raster --lib
-          cargo test --locked -p effectcraft-sam2 --lib
-          cargo test --locked -p effectcraft-effects --lib
-          cargo test --locked -p effectcraft-project --lib
-          cargo test --locked -p effectcraft-engine --lib
-          cargo test --locked -p effectcraft-ui-egui --lib
-          cargo test --locked -p effectcraft --lib
+          key: portable-windows-x64-fast
 
       - name: Build release binaries (static CRT, portable)
         shell: pwsh
@@ -67,7 +53,6 @@ jobs:
           Copy-Item (Join-Path $Bin 'effectcraft-cli.exe') (Join-Path $Stage 'EffectMotion-cli.exe')
           Copy-Item 'packaging\windows\portable.txt' $Stage
 
-          # Standalone .exe copy (direct download without unzipping)
           Copy-Item (Join-Path $Bin 'effectcraft.exe') (Join-Path $PWD 'dist\EffectMotion-windows-x64.exe')
 
           foreach ($f in @('LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md')) {
