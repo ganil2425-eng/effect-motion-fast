@@ -18,7 +18,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Rust toolchain (1.95+)
         uses: dtolnay/rust-toolchain@master
@@ -67,14 +67,14 @@ jobs:
           Get-Item $Zip, (Join-Path $PWD 'dist\EffectMotion-windows-x64.exe') | Format-Table Name, Length
 
       - name: Upload Portable ZIP artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: EffectMotion-windows-x64-portable
           path: dist/EffectMotion-windows-x64-portable.zip
           if-no-files-found: error
 
       - name: Upload Standalone EXE artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: EffectMotion-windows-x64-exe
           path: dist/EffectMotion-windows-x64.exe
